@@ -1,0 +1,201 @@
+{
+  "name": "SchemaFlow Marketing Processor",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "schemaflow-webhook",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "Webhook_Trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"source\"]}}",
+              "operation": "equal",
+              "value2": "google_docs"
+            }
+          ]
+        }
+      },
+      "id": "If_Google_Docs",
+      "name": "Google Docs Trigger (Mock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [420, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"source\"]}}",
+              "operation": "equal",
+              "value2": "slack"
+            }
+          ]
+        }
+      },
+      "id": "If_Slack",
+      "name": "Slack Trigger (Mock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [420, 420]
+    },
+    {
+      "parameters": {
+        "url": "http://api:8000/process-input",
+        "method": "POST",
+        "sendBody": true,
+        "jsonBody": "={{$json}}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "FastAPI_Process",
+      "name": "Send to FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "none",
+        "url": "https://mock-notion.local/api/pages",
+        "method": "POST",
+        "sendBody": true,
+        "jsonBody": "={{ {\"request_id\": $json.request_id, \"strategy\": $json.strategy } }}"
+      },
+      "id": "Notion_Mock",
+      "name": "Push to Notion (Mock API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 160]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "channel": "#marketing-ops",
+        "text": "={{`Strategy generated for ${$json.metadata.client_name}. Request: ${$json.request_id}`}}"
+      },
+      "id": "Slack_Post",
+      "name": "Slack Output",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "mock-google-sheet-id",
+        "range": "A:D",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{$json.request_id}}",
+            "client_name": "={{$json.metadata.client_name}}",
+            "industry": "={{$json.metadata.industry}}",
+            "primary_hook": "={{$json.strategy.Messaging.primary_hook}}"
+          }
+        }
+      },
+      "id": "Sheets_Append",
+      "name": "Google Sheets Output",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [940, 440]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}"
+      },
+      "id": "Webhook_Response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Docs Trigger (Mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack Trigger (Mock)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Docs Trigger (Mock)": {
+      "main": [
+        [
+          {
+            "node": "Send to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Slack Trigger (Mock)": {
+      "main": [
+        [
+          {
+            "node": "Send to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send to FastAPI": {
+      "main": [
+        [
+          {
+            "node": "Push to Notion (Mock API)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack Output",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets Output",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
