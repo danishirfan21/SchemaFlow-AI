@@ -19,7 +19,7 @@ def create_process_log(
         log = ProcessLog(
             request_id=request_id,
             source_type=source_type,
-            metadata=metadata,
+            request_metadata=metadata,
             raw_text=raw_text,
             output=output,
             status=status,

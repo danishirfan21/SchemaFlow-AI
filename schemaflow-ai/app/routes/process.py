@@ -100,7 +100,7 @@ def get_processed_inputs(limit: int = 20) -> list[dict]:
         {
             "request_id": item.request_id,
             "source_type": item.source_type,
-            "metadata": item.metadata,
+            "metadata": item.request_metadata,
             "status": item.status,
             "error_message": item.error_message,
             "created_at": str(item.created_at),
